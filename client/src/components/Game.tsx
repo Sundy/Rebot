@@ -377,7 +377,6 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const now = Date.now();
         const dt = 1 / 60;
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, canvas.width, canvas.height);

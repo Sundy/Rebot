@@ -22,6 +22,11 @@ app.get('/', (req, res) => {
     res.send('Stickman Fight Server is running');
 });
 
+// Health check endpoint for Docker
+app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // Auth routes
 app.post('/api/register', async (req, res) => {
     const { username, password } = req.body;

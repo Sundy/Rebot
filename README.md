@@ -24,48 +24,119 @@
 - 大厅展示：等级、经验、金币与升级加成预览（`client/src/components/Lobby.tsx:83`-`101`，`162`-`181`）
 
 ## 部署与启动
-- 环境要求：Node.js 18+，Mac（已在 CORS 允许范围）
+
+### 方式一：Docker 部署（推荐）
+
+最简单的部署方式，无需手动配置环境。
+
+#### 前置要求
+- Docker 20.10+
+- Docker Compose 2.0+
+
+#### 快速开始
+
+```bash
+# 一键启动所有服务
+docker-compose up -d
+
+# 查看服务状态
+docker-compose ps
+
+# 查看日志
+docker-compose logs -f
+```
+
+服务启动后：
+- **前端**: http://localhost
+- **后端**: http://localhost:3001
+
+#### 常用命令
+
+```bash
+# 停止服务
+docker-compose down
+
+# 重启服务
+docker-compose restart
+
+# 重新构建并启动
+docker-compose up -d --build
+
+# 查看实时日志
+docker-compose logs -f
+```
+
+#### 环境配置（可选）
+
+创建 `.env` 文件自定义配置：
+```bash
+# 复制示例文件
+cp .env.example .env
+
+# 编辑配置
+# JWT_SECRET=your-secret-key
+```
+
+**详细部署文档**: 请查看 [DEPLOY.md](./DEPLOY.md) 了解更多高级配置、故障排查和生产部署建议。
+
+---
+
+### 方式二：本地开发部署
+
+适合开发调试，需要本地安装 Node.js 环境。
+
+#### 环境要求
+- Node.js 18+
 - 目录结构：
   - `server/` 后端服务（Express/Socket.IO/SQLite）
   - `client/` 前端应用（React/Vite）
 
-### 后端（server）
-- 安装依赖：
-  ```bash
-  cd server
-  npm install
-  ```
-- 开发启动：
-  ```bash
-  npm run dev
-  ```
-  - 默认端口：`3001`（`server/index.js:137`）
-  - 首次启动会清理负金币为 0（`server/index.js:139`）
-- 生产启动：
-  ```bash
-  npm run start
-  ```
-- 数据库：自动创建 `server/game.db`，无需手动迁移（`server/db.js:4`，`server/db.js:6`-`26`）
-- 环境变量：
-  - `JWT_SECRET`：可选，默认 `supersecretkey`（`server/auth.js:4`）
+#### 后端（server）
 
-### 前端（client）
-- 安装依赖：
-  ```bash
-  cd client
-  npm install
-  ```
-- 开发启动：
-  ```bash
-  npm run dev
-  ```
-  - 默认端口：`5173`（Vite 默认）
-- 预览构建：
-  ```bash
-  npm run build
-  npm run preview
-  ```
-- 接口地址：`client/src/api.ts` 默认指向 `http://localhost:3001`，如需调整请修改该文件（`client/src/api.ts:1`）
+安装依赖：
+```bash
+cd server
+npm install
+```
+
+开发启动：
+```bash
+npm run dev
+```
+- 默认端口：`3001`（`server/index.js:137`）
+- 首次启动会清理负金币为 0（`server/index.js:139`）
+
+生产启动：
+```bash
+npm run start
+```
+
+数据库：自动创建 `server/game.db`，无需手动迁移（`server/db.js:4`，`server/db.js:6`-`26`）
+
+环境变量：
+- `JWT_SECRET`：可选，默认 `supersecretkey`（`server/auth.js:4`）
+
+#### 前端（client）
+
+安装依赖：
+```bash
+cd client
+npm install
+```
+
+开发启动：
+```bash
+npm run dev
+```
+- 默认端口：`5173`（Vite 默认）
+
+预览构建：
+```bash
+npm run build
+npm run preview
+```
+
+接口地址：`client/src/api.ts` 默认指向 `http://localhost:3001`，如需调整请修改该文件（`client/src/api.ts:1`）
 
 ## 主要 API
 - `POST /api/register` 注册（返回 `token` 与 `userId`）
