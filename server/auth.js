@@ -4,14 +4,17 @@ const { userOps, skinOps } = require('./db');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'supersecretkey';
 
-// Register new user
+/**
+ * 注册新用户（默认皮肤与选中皮肤为黑色）
+ */
 async function register(username, password) {
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
         const result = userOps.create(username, hashedPassword);
 
-        // Give default skin
-        skinOps.addSkin(result.lastInsertRowid, '#FF0000');
+        // Give default black skin and set as selected
+        skinOps.addSkin(result.lastInsertRowid, '#000000');
+        userOps.updateSelectedSkin(result.lastInsertRowid, '#000000');
 
         const token = jwt.sign({ userId: result.lastInsertRowid }, JWT_SECRET);
         return { success: true, token, userId: result.lastInsertRowid };

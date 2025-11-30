@@ -11,7 +11,9 @@ interface LobbyProps {
 const AVAILABLE_SKINS = [
     '#FF0000', '#00FF00', '#0000FF', '#FFFF00',
     '#FF00FF', '#00FFFF', '#FFA500', '#800080',
-    '#FFC0CB', '#A52A2A'
+    '#FFC0CB', '#A52A2A',
+    'gradient-blue-purple',
+    'gradient-gold-white'
 ];
 
 export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
@@ -105,22 +107,31 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
             </div>
 
             <div className="lobby-content">
+                {/**
+                 * 公告栏：操作指南
+                 */}
+                {Announcement()}
                 <div className="panel">
                     <h2>🎨 皮肤商店</h2>
-                    <p style={{ opacity: 0.8, marginBottom: 10 }}>每个皮肤 50 金币</p>
+                    <p style={{ opacity: 0.8, marginBottom: 10 }}>普通皮肤 50 金币，特殊皮肤价格不同</p>
                     <div className="skin-grid">
                         {AVAILABLE_SKINS.map(color => {
                             const owned = userData.skins.includes(color);
                             const selected = userData.selectedSkin === color;
+                            const price = color === 'gradient-gold-white' ? 168 : (color === 'gradient-blue-purple' ? 100 : 50);
 
                             return (
                                 <div
                                     key={color}
                                     className={`skin-item ${selected ? 'selected' : ''} ${!owned ? 'locked' : ''}`}
-                                    style={{ backgroundColor: color }}
+                                    style={color === 'gradient-blue-purple' ? {
+                                        backgroundImage: 'linear-gradient(45deg, #4B7EFF, #9B4BFF)'
+                                    } : color === 'gradient-gold-white' ? {
+                                        backgroundImage: 'linear-gradient(45deg, #FFD700, #FFFFFF)'
+                                    } : { backgroundColor: color }}
                                     onClick={() => owned ? handleSelectSkin(color) : handleBuySkin(color)}
                                 >
-                                    {!owned && <div className="skin-price">🔒 50</div>}
+                                    {!owned && <div className="skin-price">🔒 {price}</div>}
                                     {selected && <div style={{
                                         position: 'absolute',
                                         top: '50%',
@@ -142,10 +153,14 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                     <div style={{
                         width: 100,
                         height: 100,
-                        backgroundColor: userData.selectedSkin,
                         borderRadius: 12,
                         margin: '20px auto',
-                        boxShadow: '0 6px 20px rgba(0,0,0,0.3)'
+                        boxShadow: '0 6px 20px rgba(0,0,0,0.3)',
+                        ...(userData.selectedSkin === 'gradient-blue-purple'
+                            ? { backgroundImage: 'linear-gradient(45deg, #4B7EFF, #9B4BFF)' }
+                            : userData.selectedSkin === 'gradient-gold-white'
+                            ? { backgroundImage: 'linear-gradient(45deg, #FFD700, #FFFFFF)' }
+                            : { backgroundColor: userData.selectedSkin })
                     }} />
 
                     <button className="btn play-button" onClick={handlePlayClick}>
@@ -153,7 +168,7 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                     </button>
 
                     <div style={{ marginTop: 20, opacity: 0.7, fontSize: '0.9rem' }}>
-                        <p>• 胜利: 获得 1-3 金币 和 40 经验</p>
+                        <p>• 胜利: 获得 8 金币 和 40 经验</p>
                         <p>• 失败: 固定失去 5 金币（最低不低于 0），并获得 20 经验</p>
                         <p>• 5秒内未匹配到玩家将与AI对战</p>
                     </div>
@@ -161,7 +176,7 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
 
                 <div className="panel">
                     <h2>📈 升级系统</h2>
-                    <p style={{ opacity: 0.8 }}>每 800 经验升一级</p>
+                    <p style={{ opacity: 0.8 }}>每 300 经验升一级</p>
                     <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 15 }}>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>攻击加成</h3>
@@ -177,10 +192,30 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                         </div>
                     </div>
                     <p style={{ marginTop: 10, textAlign: 'center', opacity: 0.8 }}>
-                        距离下一级还需：{800 - (userData.xp % 800)} 经验
+                        距离下一级还需：{300 - (userData.xp % 300)} 经验
                     </p>
                 </div>
             </div>
         </div >
+    );
+}
+
+/**
+ * 公告栏：提供键位与基础操作说明
+ */
+function Announcement() {
+    return (
+        <div className="panel" style={{ marginBottom: 20 }}>
+            <h2>📢 公告栏</h2>
+            <div style={{ opacity: 0.85, marginTop: 8, lineHeight: 1.7 }}>
+                <p>• 移动：← → 或 A / D</p>
+                <p>• 冲刺（原跳跃）：↑ / W / 空格（4 秒冷却，1.5 秒无敌）</p>
+                <p>• 攻击：J 或 Enter</p>
+                <p>• 防御：K 或 Shift</p>
+                <p>• 移动端：底部按钮支持左右/冲刺/攻击/防御</p>
+                <p>• 匹配：点击“开始匹配”，5 秒无人则将与人机对战</p>
+                <p>• 结算：胜利 +8 金币 +40 经验；失败 -5 金币 +20 经验</p>
+            </div>
+        </div>
     );
 }

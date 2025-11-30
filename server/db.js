@@ -12,7 +12,7 @@ db.exec(`
         currency INTEGER DEFAULT 100,
         xp INTEGER DEFAULT 0,
         level INTEGER DEFAULT 1,
-        selected_skin TEXT DEFAULT '#FF0000',
+        selected_skin TEXT DEFAULT '#000000',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -53,14 +53,14 @@ const userOps = {
     },
 
     /**
-     * 更新用户经验与等级（800 经验升一级）
+     * 更新用户经验与等级（300 经验升一级）
      * @param {number} userId 用户ID
      * @param {number} amount 增加的经验值
      */
     updateXP: (userId, amount) => {
         const user = userOps.findById(userId);
         const newXP = user.xp + amount;
-        const newLevel = Math.floor(newXP / 800) + 1;
+        const newLevel = Math.floor(newXP / 300) + 1;
 
         const stmt = db.prepare('UPDATE users SET xp = ?, level = ? WHERE id = ?');
         return stmt.run(newXP, newLevel, userId);

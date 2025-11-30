@@ -64,7 +64,7 @@ app.post('/api/buy-skin', (req, res) => {
         return res.status(400).json({ error: 'Already own this skin' });
     }
 
-    const skinPrice = 50;
+    const skinPrice = color === 'gradient-gold-white' ? 168 : (color === 'gradient-blue-purple' ? 100 : 50);
     if (user.currency < skinPrice) {
         return res.status(400).json({ error: 'Not enough currency' });
     }

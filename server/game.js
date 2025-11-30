@@ -114,7 +114,7 @@ class GameRoom {
 
     /**
      * 处理玩家输入
-     * - 跳跃：4秒冷却；触发后无敌 1.5 秒
+     * - 向前位移（原“跳跃”键）：4秒冷却；触发后无敌 1.5 秒
      */
     handleInput(playerId, input) {
         const player = this.gameState.players[playerId];
@@ -134,9 +134,13 @@ class GameRoom {
         if (input.jump && player.y >= 400) {
             const now = Date.now();
             if (!player.lastJumpTime || now - player.lastJumpTime >= 4000) {
-                player.vy = -400;
+                const prevX = player.x;
+                const dashDistance = 150;
+                const newX = player.x + player.facing * dashDistance;
+                player.x = Math.max(50, Math.min(750, newX));
                 player.lastJumpTime = now;
                 player.invulnerableUntil = now + 1500;
+                this.emitGameEvent(playerId, 'dash', { fromX: prevX, toX: player.x, y: player.y });
             }
         }
 
@@ -156,7 +160,7 @@ class GameRoom {
      * 处理攻击命中与伤害
      * - 正常命中伤害：30（玩家对AI时为5）
      * - 防御命中伤害：10（玩家对AI时为2）
-     * - 跳跃无敌：0.3s 内免疫伤害
+     * - 位移无敌：位移后 1.5s 内免疫伤害
      * - 当目标血量 <= 0 时设置胜者为攻击者
      */
     checkAttackHit(attackerId) {
@@ -185,7 +189,7 @@ class GameRoom {
             let defenseDamage;
 
             if (attackerIsAI) {
-                const aiBase = Math.floor(Math.random() * 9) + 18; // 18-26
+                const aiBase = Math.floor(Math.random() * 8) + 13; // 13-20
                 normalDamage = aiBase + attackBonus;
                 defenseDamage = Math.floor(normalDamage / 3);
             } else {
@@ -209,12 +213,12 @@ class GameRoom {
         }
     }
 
-    emitGameEvent(playerId, eventType) {
+    emitGameEvent(playerId, eventType, payload) {
         // Store event for broadcasting
         if (!this.gameState.events) {
             this.gameState.events = [];
         }
-        this.gameState.events.push({ playerId, eventType, timestamp: Date.now() });
+        this.gameState.events.push({ playerId, eventType, payload, timestamp: Date.now() });
     }
 }
 
@@ -348,7 +352,7 @@ class Matchmaker {
 
         // Update currency and XP
         if (!String(winnerId).startsWith('bot_')) {
-            const winReward = Math.floor(Math.random() * 3) + 1; // 1-3
+            const winReward = 8;
             const xpReward = 40;
             const winnerUser = userOps.findById(Number(winnerId));
             const isAdmin = winnerUser?.username === '管理员';
@@ -369,7 +373,7 @@ class Matchmaker {
                     currencyGain: winReward + bonusCoins,
                     xpGain: xpReward + bonusXP
                 });
-        }
+            }
         }
 
         if (!String(loserId).startsWith('bot_')) {
