@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import AuthForm from './components/AuthForm';
 import Lobby from './components/Lobby';
 import Game from './components/Game';
-import { disconnectSocket } from './socket';
+import { connectSocket, disconnectSocket } from './socket';
 import './index.css';
 
 type Screen = 'auth' | 'lobby' | 'game';
@@ -11,12 +11,15 @@ function App() {
   const [screen, setScreen] = useState<Screen>('auth');
   const [userId, setUserId] = useState<number | null>(null);
 
+  /**
+   * 初始化会话：如存在本地会话则自动连接 Socket 并进入大厅
+   */
   useEffect(() => {
-    // Check for existing session
     const token = localStorage.getItem('token');
     const storedUserId = localStorage.getItem('userId');
 
     if (token && storedUserId) {
+      connectSocket(token);
       setUserId(parseInt(storedUserId));
       setScreen('lobby');
     }

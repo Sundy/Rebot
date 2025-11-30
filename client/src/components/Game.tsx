@@ -50,15 +50,21 @@ export default function Game({ userId, onGameEnd }: GameProps) {
             setGameState(state);
         });
 
-        socket.on('game_end', (result) => {
+        /**
+         * 服务器结束事件处理：自动返回大厅，无需重新登录
+         * @param result 服务器结算结果
+         */
+        const handleServerGameEnd = (result: any) => {
             setGameResult(result);
-            // Removed auto-redirect to allow user to see results and choose action
-        });
+            onGameEnd();
+        };
+
+        socket.on('game_end', handleServerGameEnd);
 
         return () => {
             socket.off('game_start');
             socket.off('game_update');
-            socket.off('game_end');
+            socket.off('game_end', handleServerGameEnd);
         };
     }, [userId, onGameEnd]);
 

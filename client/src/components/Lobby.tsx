@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getUser, buySkin, selectSkin } from '../api';
-import { getSocket } from '../socket';
+import { getSocket, connectSocket } from '../socket';
 
 interface LobbyProps {
     userId: number;
@@ -46,16 +46,31 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
         }
     };
 
+    /**
+     * 开始匹配：若断开则尝试自动重连并加入队列
+     */
     const handlePlayClick = () => {
         const socket = getSocket();
         if (socket && socket.connected) {
             socket.emit('join_queue');
             onStartGame();
-        } else {
-            // Try to reconnect or alert user
-            alert('连接断开，请刷新页面或重新登录');
-            window.location.reload();
+            return;
         }
+
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert('会话失效，请重新登录');
+            return;
+        }
+
+        const newSocket = connectSocket(token);
+        newSocket.on('connect', () => {
+            newSocket.emit('join_queue');
+            onStartGame();
+        });
+        newSocket.on('connect_error', () => {
+            alert('连接服务器失败，请稍后重试');
+        });
     };
 
     if (loading) {

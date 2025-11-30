@@ -112,9 +112,23 @@ io.on('connection', (socket) => {
         matchmaker.handleInput(socket.userId, input);
     });
 
+    /**
+     * 连接断开时的处理：
+     * - 从匹配队列移除
+     * - 若在对局中，判对手胜并结算（确保失败方提示与扣币）
+     */
     socket.on('disconnect', () => {
         if (socket.userId) {
             matchmaker.removeFromQueue(socket.userId);
+
+            const gameId = matchmaker.playerToGame.get(socket.userId);
+            if (gameId) {
+                const game = matchmaker.games.get(gameId);
+                if (game) {
+                    const winnerId = (game.player1.id === socket.userId) ? game.player2.id : game.player1.id;
+                    matchmaker.endGame(gameId, winnerId);
+                }
+            }
         }
         console.log('User disconnected:', socket.id);
     });

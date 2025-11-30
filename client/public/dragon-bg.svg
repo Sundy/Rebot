@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <radialGradient id="redGlow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#b30000" stop-opacity="0.6"/>
+      <stop offset="70%" stop-color="#660000" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="dragonFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff1f1f"/>
+      <stop offset="50%" stop-color="#d30f0f"/>
+      <stop offset="100%" stop-color="#8b0000"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+      <feBlend in="blur" in2="SourceGraphic" mode="screen"/>
+    </filter>
+    <pattern id="scales" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M0 60 Q30 0 60 60 Z" fill="#330000" opacity="0.25"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="#000"/>
+  <rect width="1600" height="900" fill="url(#redGlow)"/>
+  <rect width="1600" height="900" fill="url(#scales)" opacity="0.3"/>
+
+  <!-- Stylized Chinese dragon silhouette -->
+  <g filter="url(#softGlow)" opacity="0.85">
+    <!-- Body -->
+    <path d="M200 650
+             C 380 420, 620 350, 820 460
+             C 980 540, 1060 700, 1240 660
+             C 1320 640, 1410 600, 1480 540
+             C 1330 610, 1240 720, 1100 740
+             C 900 770, 720 710, 580 620
+             C 460 545, 360 560, 280 640
+             Z"
+          fill="url(#dragonFill)" opacity="0.22"/>
+
+    <!-- Head -->
+    <path d="M1180 430
+             C 1210 410, 1260 410, 1285 440
+             C 1305 465, 1292 500, 1260 505
+             C 1230 510, 1205 490, 1195 470
+             Z"
+          fill="url(#dragonFill)" opacity="0.35"/>
+
+    <!-- Horns -->
+    <path d="M1265 430 L1295 405 L1275 445 Z" fill="#ff3b3b" opacity="0.6"/>
+    <path d="M1235 425 L1255 400 L1245 440 Z" fill="#ff3b3b" opacity="0.6"/>
+
+    <!-- Eye -->
+    <circle cx="1265" cy="460" r="6" fill="#ffd700"/>
+  </g>
+</svg>

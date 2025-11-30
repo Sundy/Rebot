@@ -277,11 +277,16 @@ class Matchmaker {
         }
     }
 
+    /**
+     * 结束对局并结算奖励与惩罚
+     * @param {string} gameId 对局ID
+     * @param {number|string} winnerId 胜者用户ID
+     */
     endGame(gameId, winnerId) {
         const game = this.games.get(gameId);
         if (!game) return;
 
-        const loserId = Object.keys(game.gameState.players).find(id => id !== winnerId);
+        const loserId = Object.keys(game.gameState.players).find(id => id !== String(winnerId));
 
         // Update currency and XP
         if (!String(winnerId).startsWith('bot_')) {
