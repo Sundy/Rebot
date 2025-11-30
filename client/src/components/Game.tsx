@@ -294,6 +294,13 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         const startX = handX + 30 * dir;
         const startY = handY;
 
+        // 根据方向调整角度基准
+        const baseAngle = dir === 1 ? 0 : Math.PI;
+        const arcStart = baseAngle - Math.PI / 6;
+        const arcEnd = baseAngle + Math.PI / 6;
+        const arcStart2 = baseAngle - Math.PI / 7;
+        const arcEnd2 = baseAngle + Math.PI / 7;
+
         const grad = ctx.createRadialGradient(startX, startY, 5, startX, startY, 60);
         if (player.color === 'gradient-blue-purple') {
             grad.addColorStop(0, '#4B7EFF');
@@ -314,16 +321,16 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.moveTo(startX, startY);
-        ctx.arc(startX, startY, 60, -Math.PI / 6, Math.PI / 6);
+        ctx.arc(startX, startY, 60, arcStart, arcEnd);
         ctx.fill();
 
         if (player.color === 'gradient-blue-purple') {
-            const strokeGrad = ctx.createLinearGradient(startX - 30, startY, startX + 30, startY);
+            const strokeGrad = ctx.createLinearGradient(startX - 30 * dir, startY, startX + 30 * dir, startY);
             strokeGrad.addColorStop(0, '#4B7EFF');
             strokeGrad.addColorStop(1, '#9B4BFF');
             ctx.strokeStyle = strokeGrad;
         } else if (player.color === 'gradient-gold-white') {
-            const strokeGrad = ctx.createLinearGradient(startX - 30, startY, startX + 30, startY);
+            const strokeGrad = ctx.createLinearGradient(startX - 30 * dir, startY, startX + 30 * dir, startY);
             strokeGrad.addColorStop(0, '#FFD700');
             strokeGrad.addColorStop(1, '#FFFFFF');
             ctx.strokeStyle = strokeGrad;
@@ -332,7 +339,7 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         }
         ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.arc(startX, startY, 55, -Math.PI / 7, Math.PI / 7);
+        ctx.arc(startX, startY, 55, arcStart2, arcEnd2);
         ctx.stroke();
         ctx.restore();
 
@@ -340,12 +347,12 @@ export default function Game({ userId, onGameEnd }: GameProps) {
             ctx.save();
             ctx.globalAlpha = 0.35 - i * 0.05;
             if (player.color === 'gradient-blue-purple') {
-                const lineGrad = ctx.createLinearGradient(startX - 30, startY, startX + 30, startY);
+                const lineGrad = ctx.createLinearGradient(startX - 30 * dir, startY, startX + 30 * dir, startY);
                 lineGrad.addColorStop(0, '#4B7EFF');
                 lineGrad.addColorStop(1, '#9B4BFF');
                 ctx.strokeStyle = lineGrad;
             } else if (player.color === 'gradient-gold-white') {
-                const lineGrad = ctx.createLinearGradient(startX - 30, startY, startX + 30, startY);
+                const lineGrad = ctx.createLinearGradient(startX - 30 * dir, startY, startX + 30 * dir, startY);
                 lineGrad.addColorStop(0, '#FFD700');
                 lineGrad.addColorStop(1, '#FFFFFF');
                 ctx.strokeStyle = lineGrad;
