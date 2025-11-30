@@ -4,7 +4,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const { register, login, verifyToken } = require('./auth');
-const { userOps, skinOps } = require('./db');
+const { db, userOps, skinOps } = require('./db');
 
 const app = express();
 app.use(cors());
@@ -104,7 +104,7 @@ io.on('connection', (socket) => {
     socket.on('join_queue', (data) => {
         if (!socket.userId) return;
         const user = userOps.findById(socket.userId);
-        matchmaker.addToQueue(socket, socket.userId, user.selected_skin);
+        matchmaker.addToQueue(socket, socket.userId, user.selected_skin, user.level);
     });
 
     socket.on('player_input', (input) => {
@@ -135,6 +135,8 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3001;
+// 启动时清理历史负值，统一设为 0
+db.exec('UPDATE users SET currency = MAX(currency, 0)');
 server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });

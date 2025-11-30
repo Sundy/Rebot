@@ -153,10 +153,28 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                     </button>
 
                     <div style={{ marginTop: 20, opacity: 0.7, fontSize: '0.9rem' }}>
-                        <p>• 胜利: 获得 20-50 金币和经验</p>
-                        <p>• 失败: 失去 5-20 金币</p>
+                        <p>• 胜利: 获得 1-3 金币 和 40 经验</p>
+                        <p>• 失败: 固定失去 5 金币（最低不低于 0），并获得 20 经验</p>
                         <p>• 5秒内未匹配到玩家将与AI对战</p>
                     </div>
+                </div>
+
+                <div className="panel">
+                    <h2>📈 升级系统</h2>
+                    <p style={{ opacity: 0.8 }}>每 800 经验升一级</p>
+                    <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 15 }}>
+                        <div className="stat-card" style={{ minWidth: 180 }}>
+                            <h3>攻击加成</h3>
+                            <p>+{Math.max(0, (userData.level - 1) * 5)}</p>
+                        </div>
+                        <div className="stat-card" style={{ minWidth: 180 }}>
+                            <h3>生命上限</h3>
+                            <p>{800 + Math.max(0, (userData.level - 1) * 15)}</p>
+                        </div>
+                    </div>
+                    <p style={{ marginTop: 10, textAlign: 'center', opacity: 0.8 }}>
+                        距离下一级还需：{800 - (userData.xp % 800)} 经验
+                    </p>
                 </div>
             </div>
         </div >

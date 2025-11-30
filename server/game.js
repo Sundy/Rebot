@@ -7,6 +7,10 @@ class GameRoom {
         this.player1 = player1;
         this.player2 = player2;
         this.isBot = isBot;
+        const p1Level = player1.level || 1;
+        const p2Level = player2.level || 1;
+        const p1MaxHealth = 800 + (p1Level - 1) * 15;
+        const p2MaxHealth = 800 + (p2Level - 1) * 15;
         this.gameState = {
             players: {
                 [player1.id]: {
@@ -14,29 +18,43 @@ class GameRoom {
                     y: 400,
                     vx: 0,
                     vy: 0,
-                    health: 100,
+                    health: p1MaxHealth,
                     facing: 1,
                     isAttacking: false,
                     isDefending: false,
-                    color: player1.color
+                    color: player1.color,
+                    level: p1Level,
+                    maxHealth: p1MaxHealth,
+                    invulnerableUntil: 0,
+                    lastJumpTime: 0
                 },
                 [player2.id]: {
                     x: 600,
                     y: 400,
                     vx: 0,
                     vy: 0,
-                    health: 100,
+                    health: p2MaxHealth,
                     facing: -1,
                     isAttacking: false,
                     isDefending: false,
-                    color: player2.color
+                    color: player2.color,
+                    level: p2Level,
+                    maxHealth: p2MaxHealth,
+                    invulnerableUntil: 0,
+                    lastJumpTime: 0
                 }
             },
             winner: null
         };
         this.lastUpdate = Date.now();
+        this.botNextAttackTime = 0;
     }
 
+    /**
+     * 帧更新与AI逻辑
+     * - 物理更新
+     * - AI攻击频率：至少间隔 1000ms
+     */
     update() {
         const now = Date.now();
         const dt = (now - this.lastUpdate) / 1000;
@@ -78,13 +96,14 @@ class GameRoom {
                 bot.facing = dx > 0 ? 1 : -1;
             } else {
                 bot.vx = 0;
-                // Attack if close
-                if (Math.abs(dx) < 80 && Math.random() < 0.05 && !bot.isAttacking) {
+                // 近身且冷却结束时攻击（AI攻击间隔≥1200ms）
+                if (Math.abs(dx) < 80 && !bot.isAttacking && now >= this.botNextAttackTime) {
                     bot.isAttacking = true;
                     this.checkAttackHit(botId);
                     setTimeout(() => {
                         bot.isAttacking = false;
                     }, 200);
+                    this.botNextAttackTime = now + 1000;
                 }
             }
         }
@@ -92,6 +111,10 @@ class GameRoom {
         return this.gameState;
     }
 
+    /**
+     * 处理玩家输入
+     * - 跳跃：4秒冷却；触发后无敌 1.5 秒
+     */
     handleInput(playerId, input) {
         const player = this.gameState.players[playerId];
         if (!player) return;
@@ -107,7 +130,12 @@ class GameRoom {
         }
 
         if (input.jump && player.y >= 400) {
-            player.vy = -400;
+            const now = Date.now();
+            if (!player.lastJumpTime || now - player.lastJumpTime >= 4000) {
+                player.vy = -400;
+                player.lastJumpTime = now;
+                player.invulnerableUntil = now + 1500;
+            }
         }
 
         if (input.attack && !player.isAttacking && !player.isDefending) {
@@ -122,6 +150,13 @@ class GameRoom {
         player.isDefending = input.defend;
     }
 
+    /**
+     * 处理攻击命中与伤害
+     * - 正常命中伤害：30（玩家对AI时为5）
+     * - 防御命中伤害：10（玩家对AI时为2）
+     * - 跳跃无敌：0.3s 内免疫伤害
+     * - 当目标血量 <= 0 时设置胜者为攻击者
+     */
     checkAttackHit(attackerId) {
         const attacker = this.gameState.players[attackerId];
         // Fix: Convert attackerId to string for comparison because Object.keys returns strings
@@ -132,16 +167,26 @@ class GameRoom {
         const attackRange = 80;
 
         if (distance < attackRange) {
+            const now = Date.now();
+            // 跳跃无敌判定
+            if (target.invulnerableUntil && now < target.invulnerableUntil) {
+                this.emitGameEvent(targetId, 'evaded');
+                return;
+            }
+            // 根据对局与攻击者身份调整伤害：玩家对AI伤害降低
+            const attackerIsHumanVsAI = this.isBot && String(attackerId) === String(this.player1.id);
+            const attackerLevel = this.gameState.players[attackerId]?.level || 1;
+            const attackBonus = Math.max(0, (attackerLevel - 1) * 5);
+            const normalDamage = (attackerIsHumanVsAI ? 5 : 30) + attackBonus;
+            const defenseDamage = (attackerIsHumanVsAI ? 2 : 10) + Math.floor(attackBonus / 2);
             // Check if target is defending
             if (target.isDefending) {
-                // Reduced damage when defending
-                target.health -= 3;
-                // Emit defense event
+                // 防御时减伤
+                target.health -= defenseDamage;
                 this.emitGameEvent(targetId, 'defended');
             } else {
-                // Full damage
-                target.health -= 10;
-                // Emit hit event
+                // 正常伤害
+                target.health -= normalDamage;
                 this.emitGameEvent(targetId, 'hit');
             }
 
@@ -168,13 +213,13 @@ class Matchmaker {
         this.playerToGame = new Map();
     }
 
-    addToQueue(socket, userId, color) {
+    addToQueue(socket, userId, color, level = 1) {
         // Check if already in queue
         if (this.queue.find(p => p.userId === userId)) {
             return;
         }
 
-        this.queue.push({ socket, userId, color });
+        this.queue.push({ socket, userId, color, level });
         console.log(`Player ${userId} joined queue. Queue size: ${this.queue.length}`);
 
         // Try to match
@@ -198,8 +243,8 @@ class Matchmaker {
         const gameId = `game_${Date.now()}`;
         const game = new GameRoom(
             gameId,
-            { id: p1.userId, socket: p1.socket, color: p1.color },
-            { id: p2.userId, socket: p2.socket, color: p2.color },
+            { id: p1.userId, socket: p1.socket, color: p1.color, level: p1.level || 1 },
+            { id: p2.userId, socket: p2.socket, color: p2.color, level: p2.level || 1 },
             isBot
         );
 
@@ -232,7 +277,7 @@ class Matchmaker {
         const botId = 'bot_' + Date.now();
         this.createGame(
             player,
-            { userId: botId, socket: null, color: '#0000FF' },
+            { userId: botId, socket: null, color: '#0000FF', level: 1 },
             true
         );
     }
@@ -290,8 +335,8 @@ class Matchmaker {
 
         // Update currency and XP
         if (!String(winnerId).startsWith('bot_')) {
-            const winReward = Math.floor(Math.random() * 30) + 20; // 20-50
-            const xpReward = Math.floor(Math.random() * 30) + 20;
+            const winReward = Math.floor(Math.random() * 3) + 1; // 1-3
+            const xpReward = 40;
             userOps.updateCurrency(winnerId, winReward);
             userOps.updateXP(winnerId, xpReward);
 
@@ -311,19 +356,19 @@ class Matchmaker {
         }
 
         if (!String(loserId).startsWith('bot_')) {
-            const lossAmount = Math.floor(Math.random() * 15) + 5; // 5-20
-            userOps.updateCurrency(loserId, -lossAmount);
+            // 失败固定扣除 5 金币；以当前余额为上限，避免出现负数
+            const lossAmount = 5;
+            const loser = userOps.findById(Number(loserId));
+            const current = Math.max(loser?.currency || 0, 0);
+            const actualLoss = Math.min(lossAmount, current);
+            userOps.updateCurrency(loserId, -actualLoss);
+            userOps.updateXP(Number(loserId), 20);
 
+            const payload = { winner: false, currencyLoss: actualLoss, xpGain: 20 };
             if (game.player1.socket && game.player1.id === loserId) {
-                game.player1.socket.emit('game_end', {
-                    winner: false,
-                    currencyLoss: lossAmount
-                });
+                game.player1.socket.emit('game_end', payload);
             } else if (game.player2.socket && game.player2.id === loserId) {
-                game.player2.socket.emit('game_end', {
-                    winner: false,
-                    currencyLoss: lossAmount
-                });
+                game.player2.socket.emit('game_end', payload);
             }
         }
 

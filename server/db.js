@@ -42,15 +42,25 @@ const userOps = {
         return stmt.get(id);
     },
 
+    /**
+     * 更新用户金币，且不低于 0
+     * @param {number} userId 用户ID
+     * @param {number} amount 增量（可为负）
+     */
     updateCurrency: (userId, amount) => {
-        const stmt = db.prepare('UPDATE users SET currency = currency + ? WHERE id = ?');
+        const stmt = db.prepare('UPDATE users SET currency = MAX(currency + ?, 0) WHERE id = ?');
         return stmt.run(amount, userId);
     },
 
+    /**
+     * 更新用户经验与等级（800 经验升一级）
+     * @param {number} userId 用户ID
+     * @param {number} amount 增加的经验值
+     */
     updateXP: (userId, amount) => {
         const user = userOps.findById(userId);
         const newXP = user.xp + amount;
-        const newLevel = Math.floor(newXP / 100) + 1;
+        const newLevel = Math.floor(newXP / 800) + 1;
 
         const stmt = db.prepare('UPDATE users SET xp = ?, level = ? WHERE id = ?');
         return stmt.run(newXP, newLevel, userId);

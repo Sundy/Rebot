@@ -14,6 +14,8 @@ export default function Game({ userId, onGameEnd }: GameProps) {
     const [opponentId, setOpponentId] = useState<string>('');
     const keysPressed = useRef<Set<string>>(new Set());
     const audioContextRef = useRef<AudioContext | null>(null);
+    const particlesRef = useRef<Array<{x:number;y:number;vx:number;vy:number;life:number;color:string}>>([]);
+    const screenShakeRef = useRef<number>(0);
 
     // Initialize audio context
     useEffect(() => {
@@ -41,8 +43,13 @@ export default function Game({ userId, onGameEnd }: GameProps) {
                     if (event.playerId.toString() === userId.toString()) {
                         if (event.eventType === 'hit') {
                             playHitSound();
+                            screenShakeRef.current = 10;
+                            spawnParticlesAtPlayer(state, event.playerId, '#FFD700');
                         } else if (event.eventType === 'defended') {
                             playDefendSound();
+                            spawnParticlesAtPlayer(state, event.playerId, '#00FFFF');
+                        } else if (event.eventType === 'evaded') {
+                            spawnParticlesAtPlayer(state, event.playerId, '#FFFFFF');
                         }
                     }
                 });
@@ -104,6 +111,9 @@ export default function Game({ userId, onGameEnd }: GameProps) {
     };
 
     // Sound effect functions
+    /**
+     * 攻击命中音效（短促低频击打）
+     */
     const playHitSound = () => {
         if (!audioContextRef.current) return;
         const ctx = audioContextRef.current;
@@ -123,6 +133,9 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         oscillator.stop(ctx.currentTime + 0.08);
     };
 
+    /**
+     * 防御音效（高频护盾提示）
+     */
     const playDefendSound = () => {
         if (!audioContextRef.current) return;
         const ctx = audioContextRef.current;
@@ -142,6 +155,100 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         oscillator.stop(ctx.currentTime + 0.12);
     };
 
+    /**
+     * 在指定玩家位置生成粒子效果
+     */
+    const spawnParticlesAtPlayer = (state: any, pid: string, color: string) => {
+        const p = state.players[pid];
+        if (!p) return;
+        for (let i = 0; i < 12; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 80 + Math.random() * 140;
+            particlesRef.current.push({
+                x: p.x,
+                y: p.y - 15,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                life: 350 + Math.random() * 300,
+                color
+            });
+        }
+    };
+
+    /**
+     * 更新并绘制粒子与屏幕震动
+     */
+    const updateAndDrawEffects = (ctx: CanvasRenderingContext2D, dt: number) => {
+        if (screenShakeRef.current > 0) {
+            const mag = Math.min(6, screenShakeRef.current);
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            screenShakeRef.current -= 1;
+        }
+
+        const particles = particlesRef.current;
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const pr = particles[i];
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            pr.vx *= 0.96;
+            pr.vy *= 0.96;
+            pr.life -= dt * 1000;
+            if (pr.life <= 0) {
+                particles.splice(i, 1);
+                continue;
+            }
+            const alpha = Math.max(0, Math.min(1, pr.life / 400));
+            ctx.fillStyle = pr.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    };
+
+    /**
+     * 绘制更炫的攻击特效（斩击弧线与光效）
+     */
+    const drawAttackEffects = (ctx: CanvasRenderingContext2D, player: any) => {
+        const handX = player.x + (player.vx * 0.02);
+        const handY = player.y - 15;
+
+        const dir = player.facing;
+        const startX = handX + 30 * dir;
+        const startY = handY;
+
+        const grad = ctx.createRadialGradient(startX, startY, 5, startX, startY, 60);
+        grad.addColorStop(0, player.color + 'ff');
+        grad.addColorStop(0.4, player.color + '88');
+        grad.addColorStop(1, '#ffffff00');
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.arc(startX, startY, 60, -Math.PI / 6, Math.PI / 6);
+        ctx.fill();
+
+        ctx.strokeStyle = player.color;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(startX, startY, 55, -Math.PI / 7, Math.PI / 7);
+        ctx.stroke();
+        ctx.restore();
+
+        for (let i = 0; i < 6; i++) {
+            ctx.save();
+            ctx.globalAlpha = 0.35 - i * 0.05;
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(startX - i * 8 * dir, startY - 2);
+            ctx.lineTo(startX - i * 8 * dir + 25 * dir, startY - 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+    };
+
     const handleMobileInput = (action: string, pressed: boolean) => {
         if (pressed) {
             keysPressed.current.add(action);
@@ -158,9 +265,11 @@ export default function Game({ userId, onGameEnd }: GameProps) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Clear canvas
-        ctx.fillStyle = '#1a1a2e';
+        const now = Date.now();
+        const dt = 1 / 60;
+        ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        updateAndDrawEffects(ctx, dt);
 
         // Draw ground
         ctx.fillStyle = '#16213e';
@@ -238,12 +347,7 @@ export default function Game({ userId, onGameEnd }: GameProps) {
 
             // Attack effect (Shockwave)
             if (player.isAttacking) {
-                ctx.fillStyle = player.color + '60';
-                ctx.beginPath();
-                // Cone shape shockwave
-                ctx.moveTo(player.x + 30 * player.facing, player.y - 15);
-                ctx.arc(player.x + 30 * player.facing, player.y - 15, 40, -Math.PI / 4, Math.PI / 4);
-                ctx.fill();
+                drawAttackEffects(ctx, player);
             }
 
             // Defense shield
@@ -275,16 +379,20 @@ export default function Game({ userId, onGameEnd }: GameProps) {
 
     const playerHealth = gameState.players[playerId]?.health || 0;
     const opponentHealth = gameState.players[opponentId]?.health || 0;
+    const playerMax = gameState.players[playerId]?.maxHealth || 800;
+    const opponentMax = gameState.players[opponentId]?.maxHealth || 800;
+    const playerPct = Math.max(0, Math.min(100, (playerHealth / playerMax) * 100));
+    const opponentPct = Math.max(0, Math.min(100, (opponentHealth / opponentMax) * 100));
 
     return (
         <div className="game-container">
             <div className="game-hud">
                 <div className="health-bar">
-                    <div className="health-fill" style={{ width: `${playerHealth}%` }}></div>
+                    <div className="health-fill" style={{ width: `${playerPct}%` }}></div>
                     <div className="health-text">你: {playerHealth}</div>
                 </div>
                 <div className="health-bar">
-                    <div className="health-fill" style={{ width: `${opponentHealth}%` }}></div>
+                    <div className="health-fill" style={{ width: `${opponentPct}%` }}></div>
                     <div className="health-text">对手: {opponentHealth}</div>
                 </div>
             </div>
