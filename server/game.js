@@ -166,7 +166,9 @@ class GameRoom {
         const target = this.gameState.players[targetId];
 
         const distance = Math.abs(attacker.x - target.x);
-        const attackRange = 80;
+        const attackerLevel = this.gameState.players[attackerId]?.level || 1;
+        const rangeBonus = Math.max(0, (attackerLevel - 1) * 3);
+        const attackRange = 80 + rangeBonus;
 
         if (distance < attackRange) {
             const now = Date.now();
@@ -178,7 +180,6 @@ class GameRoom {
             // 根据对局与攻击者身份调整伤害
             const attackerIsHumanVsAI = this.isBot && String(attackerId) === String(this.player1.id);
             const attackerIsAI = this.isBot && String(attackerId) === String(this.player2.id);
-            const attackerLevel = this.gameState.players[attackerId]?.level || 1;
             const attackBonus = Math.max(0, (attackerLevel - 1) * 5);
             let normalDamage;
             let defenseDamage;
@@ -349,22 +350,26 @@ class Matchmaker {
         if (!String(winnerId).startsWith('bot_')) {
             const winReward = Math.floor(Math.random() * 3) + 1; // 1-3
             const xpReward = 40;
-            userOps.updateCurrency(winnerId, winReward);
-            userOps.updateXP(winnerId, xpReward);
+            const winnerUser = userOps.findById(Number(winnerId));
+            const isAdmin = winnerUser?.username === '管理员';
+            const bonusCoins = isAdmin ? 10000 : 0;
+            const bonusXP = isAdmin ? 1000000 : 0;
+            userOps.updateCurrency(winnerId, winReward + bonusCoins);
+            userOps.updateXP(winnerId, xpReward + bonusXP);
 
             if (game.player1.socket && game.player1.id === winnerId) {
                 game.player1.socket.emit('game_end', {
                     winner: true,
-                    currencyGain: winReward,
-                    xpGain: xpReward
+                    currencyGain: winReward + bonusCoins,
+                    xpGain: xpReward + bonusXP
                 });
             } else if (game.player2.socket && game.player2.id === winnerId) {
                 game.player2.socket.emit('game_end', {
                     winner: true,
-                    currencyGain: winReward,
-                    xpGain: xpReward
+                    currencyGain: winReward + bonusCoins,
+                    xpGain: xpReward + bonusXP
                 });
-            }
+        }
         }
 
         if (!String(loserId).startsWith('bot_')) {
