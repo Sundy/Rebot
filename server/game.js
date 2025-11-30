@@ -185,7 +185,7 @@ class GameRoom {
             let defenseDamage;
 
             if (attackerIsAI) {
-                const aiBase = Math.floor(Math.random() * 11) + 20; // 20-30
+                const aiBase = Math.floor(Math.random() * 9) + 18; // 18-26
                 normalDamage = aiBase + attackBonus;
                 defenseDamage = Math.floor(normalDamage / 3);
             } else {
