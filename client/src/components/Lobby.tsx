@@ -1,0 +1,149 @@
+import { useState, useEffect } from 'react';
+import { getUser, buySkin, selectSkin } from '../api';
+import { getSocket } from '../socket';
+
+interface LobbyProps {
+    userId: number;
+    onStartGame: () => void;
+    onLogout: () => void;
+}
+
+const AVAILABLE_SKINS = [
+    '#FF0000', '#00FF00', '#0000FF', '#FFFF00',
+    '#FF00FF', '#00FFFF', '#FFA500', '#800080',
+    '#FFC0CB', '#A52A2A'
+];
+
+export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
+    const [userData, setUserData] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadUserData();
+    }, [userId]);
+
+    const loadUserData = async () => {
+        const data = await getUser(userId);
+        setUserData(data);
+        setLoading(false);
+    };
+
+    const handleBuySkin = async (color: string) => {
+        const result = await buySkin(userId, color);
+        if (result.success) {
+            loadUserData();
+        } else {
+            alert(result.error);
+        }
+    };
+
+    const handleSelectSkin = async (color: string) => {
+        if (!userData.skins.includes(color)) return;
+
+        const result = await selectSkin(userId, color);
+        if (result.success) {
+            loadUserData();
+        }
+    };
+
+    const handlePlayClick = () => {
+        const socket = getSocket();
+        if (socket && socket.connected) {
+            socket.emit('join_queue');
+            onStartGame();
+        } else {
+            // Try to reconnect or alert user
+            alert('连接断开，请刷新页面或重新登录');
+            window.location.reload();
+        }
+    };
+
+    if (loading) {
+        return <div className="lobby"><h1>加载中...</h1></div>;
+    }
+
+    return (
+        <div className="lobby">
+            <div className="lobby-header">
+                <h1>欢迎, {userData.username}!</h1>
+                <div className="user-stats">
+                    <div className="stat-card">
+                        <h3>等级</h3>
+                        <p>{userData.level}</p>
+                    </div>
+                    <div className="stat-card">
+                        <h3>经验值</h3>
+                        <p>{userData.xp}</p>
+                    </div>
+                    <div className="stat-card">
+                        <h3>💰 金币</h3>
+                        <p>{userData.currency}</p>
+                    </div>
+                </div>
+                <button
+                    className="btn btn-secondary"
+                    style={{ marginTop: 20, width: 'auto', padding: '10px 20px' }}
+                    onClick={onLogout}
+                >
+                    退出登录
+                </button>
+            </div>
+
+            <div className="lobby-content">
+                <div className="panel">
+                    <h2>🎨 皮肤商店</h2>
+                    <p style={{ opacity: 0.8, marginBottom: 10 }}>每个皮肤 50 金币</p>
+                    <div className="skin-grid">
+                        {AVAILABLE_SKINS.map(color => {
+                            const owned = userData.skins.includes(color);
+                            const selected = userData.selectedSkin === color;
+
+                            return (
+                                <div
+                                    key={color}
+                                    className={`skin-item ${selected ? 'selected' : ''} ${!owned ? 'locked' : ''}`}
+                                    style={{ backgroundColor: color }}
+                                    onClick={() => owned ? handleSelectSkin(color) : handleBuySkin(color)}
+                                >
+                                    {!owned && <div className="skin-price">🔒 50</div>}
+                                    {selected && <div style={{
+                                        position: 'absolute',
+                                        top: '50%',
+                                        left: '50%',
+                                        transform: 'translate(-50%, -50%)',
+                                        fontSize: '2rem'
+                                    }}>✓</div>}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <div className="panel">
+                    <h2>⚔️ 开始战斗</h2>
+                    <p style={{ opacity: 0.8, marginTop: 10 }}>
+                        当前选择的皮肤:
+                    </p>
+                    <div style={{
+                        width: 100,
+                        height: 100,
+                        backgroundColor: userData.selectedSkin,
+                        borderRadius: 12,
+                        margin: '20px auto',
+                        boxShadow: '0 6px 20px rgba(0,0,0,0.3)'
+                    }} />
+
+                    <button className="btn play-button" onClick={handlePlayClick}>
+                        🎮 开始匹配
+                    </button>
+
+                    <div style={{ marginTop: 20, opacity: 0.7, fontSize: '0.9rem' }}>
+                        <p>• 胜利: 获得 20-50 金币和经验</p>
+                        <p>• 失败: 失去 5-20 金币</p>
+                        <p>• 5秒内未匹配到玩家将与AI对战</p>
+                    </div>
+                </div>
+            </div>
+        </div >
+    );
+}
