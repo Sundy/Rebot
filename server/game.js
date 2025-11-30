@@ -92,7 +92,8 @@ class GameRoom {
             // Simple AI: move towards player and attack
             const dx = player.x - bot.x;
             if (Math.abs(dx) > 100) {
-                bot.vx = dx > 0 ? 150 : -150;
+                const botSpeed = 150 + Math.max(0, (bot.level || 1) - 1) * 10;
+                bot.vx = dx > 0 ? botSpeed : -botSpeed;
                 bot.facing = dx > 0 ? 1 : -1;
             } else {
                 bot.vx = 0;
@@ -119,11 +120,12 @@ class GameRoom {
         const player = this.gameState.players[playerId];
         if (!player) return;
 
+        const moveSpeed = 200 + Math.max(0, (player.level || 1) - 1) * 10;
         if (input.left) {
-            player.vx = -200;
+            player.vx = -moveSpeed;
             player.facing = -1;
         } else if (input.right) {
-            player.vx = 200;
+            player.vx = moveSpeed;
             player.facing = 1;
         } else {
             player.vx = 0;
@@ -173,12 +175,22 @@ class GameRoom {
                 this.emitGameEvent(targetId, 'evaded');
                 return;
             }
-            // 根据对局与攻击者身份调整伤害：玩家对AI伤害降低
+            // 根据对局与攻击者身份调整伤害
             const attackerIsHumanVsAI = this.isBot && String(attackerId) === String(this.player1.id);
+            const attackerIsAI = this.isBot && String(attackerId) === String(this.player2.id);
             const attackerLevel = this.gameState.players[attackerId]?.level || 1;
             const attackBonus = Math.max(0, (attackerLevel - 1) * 5);
-            const normalDamage = (attackerIsHumanVsAI ? 5 : 30) + attackBonus;
-            const defenseDamage = (attackerIsHumanVsAI ? 2 : 10) + Math.floor(attackBonus / 2);
+            let normalDamage;
+            let defenseDamage;
+
+            if (attackerIsAI) {
+                const aiBase = Math.floor(Math.random() * 11) + 20; // 20-30
+                normalDamage = aiBase + attackBonus;
+                defenseDamage = Math.floor(normalDamage / 3);
+            } else {
+                normalDamage = (attackerIsHumanVsAI ? 5 : 30) + attackBonus;
+                defenseDamage = (attackerIsHumanVsAI ? 2 : 10) + Math.floor(attackBonus / 2);
+            }
             // Check if target is defending
             if (target.isDefending) {
                 // 防御时减伤

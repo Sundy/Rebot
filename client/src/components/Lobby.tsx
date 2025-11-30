@@ -171,6 +171,10 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                             <h3>生命上限</h3>
                             <p>{800 + Math.max(0, (userData.level - 1) * 15)}</p>
                         </div>
+                        <div className="stat-card" style={{ minWidth: 180 }}>
+                            <h3>移动速度加成</h3>
+                            <p>+{Math.max(0, (userData.level - 1) * 10)}</p>
+                        </div>
                     </div>
                     <p style={{ marginTop: 10, textAlign: 'center', opacity: 0.8 }}>
                         距离下一级还需：{800 - (userData.xp % 800)} 经验

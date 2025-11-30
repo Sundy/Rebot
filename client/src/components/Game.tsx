@@ -12,6 +12,7 @@ export default function Game({ userId, onGameEnd }: GameProps) {
     const [gameResult, setGameResult] = useState<any>(null);
     const [playerId, setPlayerId] = useState<string>('');
     const [opponentId, setOpponentId] = useState<string>('');
+    const [isBotOpponent, setIsBotOpponent] = useState<boolean>(false);
     const keysPressed = useRef<Set<string>>(new Set());
     const audioContextRef = useRef<AudioContext | null>(null);
     const particlesRef = useRef<Array<{x:number;y:number;vx:number;vy:number;life:number;color:string}>>([]);
@@ -33,6 +34,7 @@ export default function Game({ userId, onGameEnd }: GameProps) {
             console.log('Game started:', data);
             setPlayerId(data.playerId.toString());
             setOpponentId(data.opponentId.toString());
+            setIsBotOpponent(!!data.isBot);
         });
 
         socket.on('game_update', (state) => {
@@ -393,7 +395,7 @@ export default function Game({ userId, onGameEnd }: GameProps) {
                 </div>
                 <div className="health-bar">
                     <div className="health-fill" style={{ width: `${opponentPct}%` }}></div>
-                    <div className="health-text">对手: {opponentHealth}</div>
+                    <div className="health-text">对手: {isBotOpponent ? '人机' : opponentId} {opponentHealth}</div>
                 </div>
             </div>
 
