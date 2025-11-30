@@ -9,8 +9,8 @@ class GameRoom {
         this.isBot = isBot;
         const p1Level = player1.level || 1;
         const p2Level = player2.level || 1;
-        const p1MaxHealth = 800 + (p1Level - 1) * 15;
-        const p2MaxHealth = 800 + (p2Level - 1) * 15;
+        const p1MaxHealth = 800 + (p1Level - 1) * 80;
+        const p2MaxHealth = this.isBot ? p1MaxHealth : 800 + (p2Level - 1) * 80;
         this.gameState = {
             players: {
                 [player1.id]: {
@@ -184,13 +184,13 @@ class GameRoom {
             // 根据对局与攻击者身份调整伤害
             const attackerIsHumanVsAI = this.isBot && String(attackerId) === String(this.player1.id);
             const attackerIsAI = this.isBot && String(attackerId) === String(this.player2.id);
-            const attackBonus = Math.max(0, (attackerLevel - 1) * 5);
+            const attackBonus = Math.max(0, (attackerLevel - 1) * 8);
             let normalDamage;
             let defenseDamage;
 
             if (attackerIsAI) {
-                const aiBase = Math.floor(Math.random() * 8) + 13; // 13-20
-                normalDamage = aiBase + attackBonus;
+                const targetLevel = this.gameState.players[targetId]?.level || 1;
+                normalDamage = targetLevel * 13;
                 defenseDamage = Math.floor(normalDamage / 3);
             } else {
                 normalDamage = (attackerIsHumanVsAI ? 5 : 30) + attackBonus;
@@ -377,8 +377,8 @@ class Matchmaker {
         }
 
         if (!String(loserId).startsWith('bot_')) {
-            // 失败固定扣除 5 金币；以当前余额为上限，避免出现负数
-            const lossAmount = 5;
+            // 失败固定扣除 2 金币；以当前余额为上限，避免出现负数
+            const lossAmount = 2;
             const loser = userOps.findById(Number(loserId));
             const current = Math.max(loser?.currency || 0, 0);
             const actualLoss = Math.min(lossAmount, current);

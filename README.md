@@ -10,14 +10,14 @@
 - 伤害与数值：
   - 玩家 vs 玩家：基础伤害 30，防御减伤 10（`server/game.js:192`-`194`）
   - 玩家 vs AI：基础伤害 5，防御减伤 2（`server/game.js:192`-`194`）
-  - AI 伤害：基础为 18–26，随等级附加攻击加成（`server/game.js:187`-`193`）
-  - 攻击加成：每升一级 +5（`server/game.js:183`）
+  - AI 伤害：按玩家等级 ×13 计算（`server/game.js:191`-`197`）
+  - 攻击加成：每升一级 +8（`server/game.js:187`）
   - 攻击距离：基础 80，每升一级 +3（`server/game.js:169`-`171`）
-  - 生命上限：基础 800，每升一级 +15（`server/game.js:12`-`13`）
+  - 生命上限：基础 800，每升一级 +80（`server/game.js:12`-`13`）
   - 移动速度：玩家基础 200，每升一级 +10（`server/game.js:123`）；AI 基础 150，每升一级 +10（`server/game.js:95`）
 - 结算与奖励：
   - 胜利：+8 金币与 +40 经验（`server/game.js:351`-`359`）
-  - 失败：固定 -5 金币（不低于 0）与 +20 经验（`server/game.js:375`-`389`）
+  - 失败：固定 -2 金币（不低于 0）与 +20 经验（`server/game.js:375`-`389`）
   - 管理员加成：用户名为“管理员”胜利时额外 +10000 金币 与 +1000000 经验（`server/game.js:353`-`358`）
 - 皮肤系统：商店购买（每个 50 金币）、选择皮肤，战斗展示颜色（`server/index.js:55`-`87`；`client/src/components/Lobby.tsx:107`-`135`）
 - 对手显示：匹配到人机则显示“人机”，否则显示玩家 ID（`client/src/components/Game.tsx:33`-`38`，`client/src/components/Game.tsx:392`-`399`）

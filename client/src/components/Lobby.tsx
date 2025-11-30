@@ -169,7 +169,7 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
 
                     <div style={{ marginTop: 20, opacity: 0.7, fontSize: '0.9rem' }}>
                         <p>• 胜利: 获得 8 金币 和 40 经验</p>
-                        <p>• 失败: 固定失去 5 金币（最低不低于 0），并获得 20 经验</p>
+                        <p>• 失败: 固定失去 2 金币（最低不低于 0），并获得 20 经验</p>
                         <p>• 5秒内未匹配到玩家将与AI对战</p>
                     </div>
                 </div>
@@ -180,11 +180,11 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                     <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 15 }}>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>攻击加成</h3>
-                            <p>+{Math.max(0, (userData.level - 1) * 5)}</p>
+                            <p>+{Math.max(0, (userData.level - 1) * 8)}</p>
                         </div>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>生命上限</h3>
-                            <p>{800 + Math.max(0, (userData.level - 1) * 15)}</p>
+                            <p>{800 + Math.max(0, (userData.level - 1) * 80)}</p>
                         </div>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>移动速度加成</h3>
