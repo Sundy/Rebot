@@ -184,7 +184,7 @@ export default function Lobby({ userId, onStartGame, onLogout }: LobbyProps) {
                         </div>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>生命上限</h3>
-                            <p>{800 + Math.max(0, (userData.level - 1) * 80)}</p>
+                            <p>{10000 + Math.max(0, (userData.level - 1) * 80)}</p>
                         </div>
                         <div className="stat-card" style={{ minWidth: 180 }}>
                             <h3>移动速度加成</h3>

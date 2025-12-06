@@ -9,8 +9,8 @@ class GameRoom {
         this.isBot = isBot;
         const p1Level = player1.level || 1;
         const p2Level = player2.level || 1;
-        const p1MaxHealth = 800 + (p1Level - 1) * 80;
-        const p2MaxHealth = this.isBot ? p1MaxHealth : 800 + (p2Level - 1) * 80;
+        const p1MaxHealth = 10000 + (p1Level - 1) * 80;
+        const p2MaxHealth = this.isBot ? p1MaxHealth : 10000 + (p2Level - 1) * 80;
         this.gameState = {
             players: {
                 [player1.id]: {
@@ -190,7 +190,7 @@ class GameRoom {
 
             if (attackerIsAI) {
                 const targetLevel = this.gameState.players[targetId]?.level || 1;
-                normalDamage = targetLevel * 13;
+                normalDamage = targetLevel * 30;
                 defenseDamage = Math.floor(normalDamage / 3);
             } else {
                 normalDamage = (attackerIsHumanVsAI ? 5 : 30) + attackBonus;
